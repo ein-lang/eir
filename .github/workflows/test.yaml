@@ -30,7 +30,7 @@ jobs:
       - uses: raviqqe/enable-homebrew@v1.0.6
       - run: tools/setup.sh
       - run: cargo clippy -- -D warnings
-  spell-check:
+  spell_check:
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7.0.1
