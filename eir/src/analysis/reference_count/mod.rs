@@ -137,22 +137,22 @@ fn convert_expression(
 
             let alternative_moved_variables = default_alternative_moved_variables
                 .iter()
-                .cloned()
-                .filter(|variable| {
+                .filter(|&variable| {
                     if let Some(alternative) = case.default_alternative() {
                         variable != alternative.name()
                     } else {
                         true
                     }
                 })
+                .cloned()
                 .chain(
                     alternative_tuples
                         .iter()
                         .flat_map(|(alternative, moved_variables)| {
                             moved_variables
                                 .iter()
+                                .filter(|&variable| variable != alternative.name())
                                 .cloned()
-                                .filter(|variable| variable != alternative.name())
                                 .collect::<HashSet<String>>()
                         }),
                 )
@@ -296,8 +296,8 @@ fn convert_expression(
                 &let_owned_variables,
                 &moved_variables
                     .iter()
+                    .filter(|&variable| variable != let_.name())
                     .cloned()
-                    .filter(|variable| variable != let_.name())
                     .collect(),
             )?;
             let (bound_expression, moved_variables) = convert_expression(
@@ -309,8 +309,8 @@ fn convert_expression(
                     .chain(
                         expression_moved_variables
                             .iter()
-                            .cloned()
-                            .filter(|variable| variable != let_.name()),
+                            .filter(|&variable| variable != let_.name())
+                            .cloned(),
                     )
                     .collect(),
             )?;
@@ -348,8 +348,8 @@ fn convert_expression(
                 &let_owned_variables,
                 &moved_variables
                     .iter()
+                    .filter(|&variable| variable != let_.definition().name())
                     .cloned()
-                    .filter(|variable| variable != let_.definition().name())
                     .collect(),
             )?;
             let moved_variables = moved_variables
@@ -358,8 +358,8 @@ fn convert_expression(
                 .chain(
                     expression_moved_variables
                         .iter()
-                        .cloned()
-                        .filter(|variable| variable != let_.definition().name()),
+                        .filter(|&variable| variable != let_.definition().name())
+                        .cloned(),
                 )
                 .collect();
             let cloned_variables = let_
@@ -401,10 +401,9 @@ fn convert_expression(
             )
         }
         Expression::Record(record) => {
-            let (elements, moved_variables) = record.elements().iter().rev().fold(
-                Ok((vec![], moved_variables.clone())),
-                |result, element| {
-                    let (elements, moved_variables) = result?;
+            let (elements, moved_variables) = record.elements().iter().rev().try_fold(
+                (vec![], moved_variables.clone()),
+                |(elements, moved_variables), element| {
                     let (element, moved_variables) =
                         convert_expression(element, owned_variables, &moved_variables)?;
 
@@ -555,6 +554,27 @@ mod tests {
                 .into(),
                 vec!["x".into()].into_iter().collect()
             ),
+        );
+    }
+
+    #[test]
+    fn fail_to_convert_record_from_last_element() {
+        let create_expression =
+            |name| DropVariables::new(Default::default(), Variable::new(name)).into();
+
+        assert_eq!(
+            convert_expression(
+                &Record::new(
+                    types::Record::new("a"),
+                    vec![create_expression("x"), create_expression("y")]
+                )
+                .into(),
+                &Default::default(),
+                &Default::default()
+            ),
+            Err(ReferenceCountError::ExpressionNotSupported(
+                create_expression("y")
+            )),
         );
     }
 
