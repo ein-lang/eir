@@ -6,6 +6,11 @@ updates:
       interval: daily
   - package-ecosystem: cargo
     directory: /
+    groups:
+      fmm:
+        patterns:
+          - fmm
+          - fmm-*
     schedule:
       interval: daily
   - package-ecosystem: rust-toolchain
