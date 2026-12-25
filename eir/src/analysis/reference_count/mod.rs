@@ -407,7 +407,7 @@ fn convert_expression(
                     let (element, moved_variables) =
                         convert_expression(element, owned_variables, &moved_variables)?;
 
-                    Ok::<_, ReferenceCountError>((
+                    Ok((
                         vec![element].into_iter().chain(elements).collect(),
                         moved_variables,
                     ))
